@@ -1,0 +1,13 @@
+{
+  "name": "skillarena-portal",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SkillArena - Skill-Based Monetary Task & Contest Portal",
+  "scripts": {
+    "build": "npm --prefix client run build",
+    "start": "node server/server.js",
+    "dev": "npm run build && node server/server.js",
+    "lint": "npm --prefix client run lint",
+    "test": "node --test server/tests/*.test.js"
+  }
+}
