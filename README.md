@@ -99,7 +99,7 @@ npm run dev              # http://localhost:5000, seeds default accounts
 
 ```env
 PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/competition_portal
+MONGO_URI=mongodb+srv://ramyaanala62_db_user:YOW1HtqkCghsiGpP@ramyaanala.905na8j.mongodb.net/
 SESSION_SECRET=change_me_to_a_long_random_string
 NODE_ENV=development
 
