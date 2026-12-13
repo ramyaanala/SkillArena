@@ -18,6 +18,11 @@ export const AuthProvider = ({ children }) => {
         if (res.data && res.data.success && res.data.user) {
           setUser(res.data.user);
         } else {
+          try {
+            localStorage.removeItem('skillarena_demo_token');
+          } catch {
+            // ignore
+          }
           setUser(null);
           if (res.data?.sessionRevoked) {
             setSessionRevokedNotice(res.data.message);
@@ -25,6 +30,11 @@ export const AuthProvider = ({ children }) => {
         }
       } catch (err) {
         if (cancelled) return;
+        try {
+          localStorage.removeItem('skillarena_demo_token');
+        } catch {
+          // ignore
+        }
         if (err.response?.data?.sessionRevoked) {
           setSessionRevokedNotice(err.response.data.message);
         }
@@ -115,6 +125,13 @@ export const AuthProvider = ({ children }) => {
       setError(null);
       const res = await authAPI.login({ email, password, forceLogoutOthers });
       if (res.data && res.data.success) {
+        if (res.data.demoToken) {
+          try {
+            localStorage.setItem('skillarena_demo_token', res.data.demoToken);
+          } catch {
+            // ignore
+          }
+        }
         setUser(res.data.user);
         return { success: true, user: res.data.user };
       }
@@ -142,6 +159,11 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
+      try {
+        localStorage.removeItem('skillarena_demo_token');
+      } catch {
+        // ignore
+      }
       setUser(null);
     }
   };

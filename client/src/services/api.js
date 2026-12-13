@@ -8,6 +8,18 @@ const API = axios.create({
   },
 });
 
+API.interceptors.request.use((config) => {
+  try {
+    const demoToken = localStorage.getItem('skillarena_demo_token');
+    if (demoToken) {
+      config.headers.Authorization = `Bearer ${demoToken}`;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return config;
+});
+
 export const authAPI = {
   sendOtp: (data) => API.post('/auth/send-otp', data),
   verifyOtpAndRegister: (data) => API.post('/auth/verify-otp-register', data),

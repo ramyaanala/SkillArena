@@ -184,6 +184,46 @@ const LoginPage = () => {
               onErrorDismiss={() => setErrorMsg('')}
             />
 
+            {/* Demo Student Account */}
+            <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="text-xs text-slate-300 space-y-0.5">
+                <p className="font-semibold text-indigo-300 uppercase tracking-wider text-[10px]">
+                  Demo Student Account
+                </p>
+                <p className="font-mono text-[11px] text-slate-200">
+                  student@contest.com / password123
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={async () => {
+                  const demoEmail = 'student@contest.com';
+                  const demoPass = 'password123';
+                  setEmail(demoEmail);
+                  setPassword(demoPass);
+                  setLoading(true);
+                  setErrorMsg('');
+                  try {
+                    const res = await login(demoEmail, demoPass, false);
+                    if (res.success) {
+                      showSuccess(`Welcome back, ${res.user?.name || 'Alex Student'}!`);
+                      navigate('/dashboard');
+                    } else {
+                      const msg = res.message || 'Demo login failed';
+                      setErrorMsg(msg);
+                      showError(msg);
+                    }
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Use Demo Account
+              </button>
+            </div>
+
             {/* Footer switch */}
             <div className="text-center pt-4 border-t border-slate-800 text-xs text-slate-400">
               New to SkillArena?{' '}

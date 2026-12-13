@@ -1,7 +1,26 @@
 const User = require('../models/User');
+const {
+  isDbConnected,
+  isDemoRequestAuthorized,
+  getDemoUserResponse,
+} = require('../utils/demoStore');
 
 // Middleware to check if user is authenticated via session and has the active session
 const protect = async (req, res, next) => {
+  if (!isDbConnected() && isDemoRequestAuthorized(req)) {
+    const demoUser = getDemoUserResponse();
+    req.user = {
+      id: demoUser.id,
+      name: demoUser.name,
+      email: demoUser.email,
+      role: demoUser.role,
+      avatar: demoUser.avatar,
+    };
+    if (req.session) {
+      req.session.user = req.user;
+    }
+    return next();
+  }
   if (req.session && req.session.user) {
     try {
       const user = await User.findById(req.session.user.id).select('activeSessionId role name email');

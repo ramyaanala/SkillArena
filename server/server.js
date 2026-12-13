@@ -81,6 +81,18 @@ if (MONGO_URI) {
 
 app.use(session(sessionOptions));
 
+// Ensure cookies work inside HTTPS preview iframes even when NODE_ENV !== 'production'
+app.use((req, _res, next) => {
+  if (req.session && req.session.cookie) {
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    if (isHttps) {
+      req.session.cookie.secure = true;
+      req.session.cookie.sameSite = 'none';
+    }
+  }
+  next();
+});
+
 // Routes
 const superAdminRoutes = require('./routes/superAdminRoutes');
 const customerRoutes = require('./routes/customerRoutes');

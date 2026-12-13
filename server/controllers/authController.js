@@ -8,6 +8,16 @@ const {
   invalidateUserSessions,
   getDeviceFromUserAgent,
 } = require('../utils/sessionHelper');
+const {
+  DEMO_USER_ID,
+  isDbConnected,
+  createDemoToken,
+  revokeDemoToken,
+  extractBearerToken,
+  isDemoRequestAuthorized,
+  verifyDemoCredentials,
+  getDemoUserResponse,
+} = require('../utils/demoStore');
 
 // @desc    Send OTP to email for Student Registration
 // @route   POST /api/auth/send-otp
@@ -377,6 +387,31 @@ const login = async (req, res, next) => {
       });
     }
 
+    // Demo account fallback when MongoDB is offline
+    if (!isDbConnected()) {
+      if (verifyDemoCredentials(email, password)) {
+        const demoUserData = getDemoUserResponse();
+        const demoToken = createDemoToken();
+        req.session.user = {
+          id: demoUserData.id,
+          name: demoUserData.name,
+          email: demoUserData.email,
+          role: demoUserData.role,
+          avatar: demoUserData.avatar,
+        };
+        return res.status(200).json({
+          success: true,
+          message: 'Signed in with demo student account',
+          demoToken,
+          user: demoUserData,
+        });
+      }
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password. Use demo account: student@contest.com / password123',
+      });
+    }
+
     // Find user by email and include password for comparison
     const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
     if (!user) {
@@ -466,6 +501,13 @@ const login = async (req, res, next) => {
 // @access  Protected
 const getMe = async (req, res, next) => {
   try {
+    if (!isDbConnected() && isDemoRequestAuthorized(req)) {
+      return res.status(200).json({
+        success: true,
+        user: getDemoUserResponse(),
+      });
+    }
+
     if (!req.session || !req.session.user) {
       return res.status(401).json({
         success: false,
@@ -519,8 +561,15 @@ const getMe = async (req, res, next) => {
 // @access  Protected / Public
 const logout = async (req, res, next) => {
   try {
+    const bearer = extractBearerToken(req);
+    if (bearer) {
+      revokeDemoToken(bearer);
+    }
+
     if (req.session && req.session.user) {
-      await User.findByIdAndUpdate(req.session.user.id, { activeSessionId: null });
+      if (isDbConnected() || req.session.user.id !== DEMO_USER_ID) {
+        await User.findByIdAndUpdate(req.session.user.id, { activeSessionId: null });
+      }
       req.session.destroy((err) => {
         if (err) {
           return res.status(500).json({

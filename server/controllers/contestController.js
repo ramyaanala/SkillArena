@@ -4,6 +4,15 @@ const Enrollment = require('../models/Enrollment');
 const Submission = require('../models/Submission');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
+const {
+  isDbConnected,
+  formatDemoContests,
+  getDemoMyContests,
+  getDemoContestDetail,
+  buildLeaderboardForContest,
+  startDemoTask,
+  submitDemoTask,
+} = require('../utils/demoStore');
 
 // Helper to compute sorted leaderboard, Top 3 rankers, and current student's rank
 const computeLeaderboard = (submissions, userId = null) => {
@@ -255,6 +264,15 @@ const getContests = async (req, res, next) => {
   try {
     const { taskType, status, scope } = req.query;
 
+    if (!isDbConnected()) {
+      const contests = formatDemoContests({ taskType, userId: req.session?.user?.id });
+      return res.status(200).json({
+        success: true,
+        count: contests.length,
+        contests,
+      });
+    }
+
     const queryFilter = {};
 
     const isSuperAdmin = req.session?.user?.role === 'super_admin';
@@ -369,6 +387,15 @@ const getMyContests = async (req, res, next) => {
   try {
     const userId = req.session.user.id;
 
+    if (!isDbConnected()) {
+      const contests = getDemoMyContests();
+      return res.status(200).json({
+        success: true,
+        count: contests.length,
+        contests,
+      });
+    }
+
     const enrollments = await Enrollment.find({ user: userId, status: 'ENROLLED' })
       .populate({
         path: 'contest',
@@ -463,6 +490,14 @@ const getMyContests = async (req, res, next) => {
 const getContestById = async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    if (!isDbConnected()) {
+      const detail = getDemoContestDetail(id, req.session?.user?.id);
+      if (!detail) {
+        return res.status(404).json({ success: false, message: 'Contest not found' });
+      }
+      return res.status(200).json(detail);
+    }
 
     const contest = await Contest.findById(id)
       .populate('createdBy', 'name email role')
@@ -622,6 +657,22 @@ const getContestById = async (req, res, next) => {
 const getContestLeaderboard = async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    if (!isDbConnected()) {
+      const detail = getDemoContestDetail(id, req.session?.user?.id);
+      if (!detail) {
+        return res.status(404).json({ success: false, message: 'Contest not found' });
+      }
+      const { top3, leaderboard, myRank } = buildLeaderboardForContest(id, req.session?.user?.id);
+      return res.status(200).json({
+        success: true,
+        contest: detail.contest,
+        top3,
+        leaderboard,
+        myRank,
+        winner: null,
+      });
+    }
 
     const contest = await Contest.findById(id)
       .select('title taskType entryFee prizePool durationMinutes status winner')
@@ -831,6 +882,15 @@ const startContestTask = async (req, res, next) => {
     const { id } = req.params;
     const userId = req.session.user.id;
 
+    if (!isDbConnected()) {
+      const sub = startDemoTask(id);
+      return res.status(200).json({
+        success: true,
+        message: 'Contest task started!',
+        submission: sub,
+      });
+    }
+
     const contest = await Contest.findById(id);
     if (!contest) {
       return res.status(404).json({
@@ -910,6 +970,18 @@ const submitContestTask = async (req, res, next) => {
     const { id } = req.params;
     const { answers, solutionCode, language, deliverables, repoUrl, liveUrl, notes, timeTakenSeconds } = req.body;
     const userId = req.session.user.id;
+
+    if (!isDbConnected()) {
+      const sub = submitDemoTask(id, { answers, solutionCode, language, deliverables, repoUrl, liveUrl, notes });
+      if (!sub) {
+        return res.status(404).json({ success: false, message: 'Contest not found' });
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'Submission recorded successfully!',
+        submission: sub,
+      });
+    }
 
     const contest = await Contest.findById(id);
     if (!contest) {

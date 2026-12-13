@@ -4,6 +4,11 @@ const Contest = require('../models/Contest');
 const Enrollment = require('../models/Enrollment');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
+const {
+  isDbConnected,
+  enrollDemoWithWallet,
+  getDemoTransactionsResponse,
+} = require('../utils/demoStore');
 
 // Lazily initialize Razorpay SDK instance using environment variables only
 const getRazorpayClient = () => {
@@ -320,6 +325,17 @@ const payWithWallet = async (req, res, next) => {
         success: false,
         message: 'Please provide contest ID.',
       });
+    }
+
+    if (!isDbConnected()) {
+      const result = enrollDemoWithWallet(contestId);
+      if (result.error) {
+        return res.status(result.status || 400).json({
+          success: false,
+          message: result.error,
+        });
+      }
+      return res.status(200).json(result);
     }
 
     const contest = await Contest.findById(contestId);
@@ -758,6 +774,10 @@ const withdrawWinnings = async (req, res, next) => {
 const getMyTransactions = async (req, res, next) => {
   try {
     const userId = req.session.user.id;
+
+    if (!isDbConnected()) {
+      return res.status(200).json(getDemoTransactionsResponse());
+    }
 
     const [transactions, userDoc] = await Promise.all([
       Transaction.find({ user: userId })
