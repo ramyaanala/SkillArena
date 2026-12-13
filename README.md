@@ -4,7 +4,7 @@ SkillArena is a full-stack MERN application for hosting timed quizzes, coding ch
 
 **Problem it solves:** student competitions are usually run over spreadsheets, forms and manual payments. SkillArena puts registration, entry fees, grading, leaderboards, refunds and prize payouts in one role-controlled portal.
 
-- **Repository:** https://github.com/ramyaanala/project1
+- **Repository:** https://github.com/ramyaanala/SkillArena
 - **Live demo / walkthrough video:** `<ADD LINK>`
 
 ---
